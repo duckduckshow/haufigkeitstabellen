@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="de-AT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Häufigkeitstabellen-Trainer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5f5;color:#182f39;font:17px/1.5 system-ui,sans-serif}.wrap{max-width:900px;margin:auto}header{background:#15444a;color:white;padding:38px 18px 56px}h1{font-size:clamp(1.95rem,6vw,3.55rem);line-height:1.04;letter-spacing:-.043em;margin:0}header p{margin:10px 0 0;color:#e3f7f5}main{padding:0 12px 30px;margin-top:-22px}section{padding:clamp(12px,4vw,27px);background:white;border:1px solid #d5e5e5;border-radius:16px;margin-bottom:12px}h2{font-size:1.45rem;line-height:1.2;margin:0 0 10px}p{margin:6px 0 12px}button,input,select{font:inherit}button{border:0;border-radius:9px;padding:8px 13px;background:#e7f2f1;color:#15454b;font-weight:700;cursor:pointer}button.primary{background:#17665e;color:white}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #a35411;outline-offset:3px}input,select{min-width:0;border:1px solid #789591;border-radius:7px;padding:5px 7px;background:white;color:inherit}input{width:5.8rem;max-width:100%}table{border-collapse:collapse;width:100%;margin:12px 0;table-layout:fixed}th,td{text-align:center;border-bottom:1px solid #d1e4e3;padding:8px 4px;overflow-wrap:anywhere}th:first-child{text-align:left}thead th,tfoot th,tfoot td{background:#e8f3f2}thead th{line-height:1.2;font-size:.95em}tfoot td{font-weight:750}.entry{display:inline-flex;gap:3px;align-items:center}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.feedback{background:#fff1d9;padding:8px 12px;margin:12px 0 0;border-radius:8px}.feedback:empty{display:none}.feedback.ok{background:#e1f4e8;color:#145539}.incorrect{border:2px solid #ad5426}.question{margin:13px 0}.question label{display:block;font-weight:700;margin-bottom:5px}.muted{color:#486266;font-size:.92em}.end{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}@media(max-width:520px){table{font-size:.86em}th,td{padding:7px 2px}input{padding:5px 2px}}
+.table-wrap{overflow-x:auto}table{min-width:330px}.fraction-field{display:inline-grid;width:min(100%,3.6rem);gap:3px}.fraction-field span{height:2px;background:#182f39}.fraction-field input{text-align:center;width:100%}td input{text-align:center}.entry{max-width:100%}thead th{hyphens:auto}tfoot input{width:3.6rem}.approx{font-weight:750}.entry input{width:100%}
+.fraction-col{width:3.85rem}.approx-col{width:1.55rem}.decimal-col{width:5.25rem}
+thead th[scope="colgroup"]{padding-inline-start:12px}
+thead tr:nth-child(2) th{text-align:center}
+:is(tbody,tfoot) td:nth-child(4){padding-inline:0}
+:is(tbody,tfoot) td:nth-child(5) input{width:3.6rem}
+.entry.percent{position:relative;width:min(3.75rem,calc(100% - 1rem))}
+.entry.percent>span{position:absolute;left:100%;margin-left:.22em}
+</style>
+<header><div class="wrap"><h1>Häufigkeitstabellen</h1><p>Tabelle ergänzen und zwei Fragen dazu beantworten.</p></div></header>
+<main><div class="wrap">
+<section aria-labelledby="topic">
+<h2 id="topic"></h2><p id="scenario"></p>
+<form id="table-form">
+<div class="table-wrap">
+<table><colgroup><col><col></colgroup><colgroup><col class="fraction-col"><col class="approx-col"><col class="decimal-col"></colgroup><colgroup><col></colgroup><thead><tr><th scope="col" rowspan="2" id="category">Kategorie</th><th scope="col" rowspan="2">Absolute Häufigkeit</th><th scope="colgroup" colspan="3">Relative Häufigkeit</th><th scope="col" rowspan="2">Häufigkeit in %</th></tr><tr><th scope="col">Bruch</th><th aria-hidden="true"></th><th scope="col">Dezimalzahl</th></tr></thead><tbody id="rows"></tbody><tfoot><tr><th scope="row">Gesamt</th><td><input id="total" aria-label="Gesamtanzahl" inputmode="numeric" autocomplete="off"></td><td id="total-fraction"></td><td id="total-approx"></td><td id="total-decimal"></td><td id="total-percent"></td></tr></tfoot></table>
+</div>
+<div class="actions"><button id="check-table" class="primary">Tabelle prüfen</button><button type="button" id="hint">Tipp</button><button type="button" id="solve-table">Lösung anzeigen</button></div>
+<p class="feedback" id="table-feedback" role="status"></p>
+</form>
+</section>
+<section id="questions" aria-labelledby="questions-title" hidden>
+<h2 id="questions-title">Zwei Fragen zur Tabelle</h2>
+<form id="question-form"><div id="question-fields"></div><div class="actions"><button id="check-questions" class="primary">Antworten prüfen</button><button type="button" id="solve-questions">Lösung anzeigen</button></div><p class="feedback" id="question-feedback" role="status"></p></form>
+</section>
+<section class="end"><span id="counter"></span><button type="button" id="next">Nächste Tabelle</button></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('de-AT',{maximumFractionDigits:2});
+const data=[
+  ['Lieblingseis','Eissorte',['Vanille','Schoko','Erdbeere','Zitrone'],[6,8,4,2]],
+  ['Schulweg','Verkehrsmittel',['Zu Fuß','Bus','Fahrrad','Auto'],[10,7,5,3]],
+  ['Lieblingssport','Sportart',['Fußball','Schwimmen','Tanzen','Klettern'],[16,10,8,6]],
+  ['Haustiere','Haustier',['Hund','Katze','Kaninchen','Keines'],[8,14,6,22]],
+  ['Obstjause','Obstsorte',['Apfel','Banane','Birne','Trauben'],[9,5,3,3]],
+  ['Bücher','Buchart',['Krimi','Comic','Abenteuer','Sachbuch'],[4,8,10,3]],
+  ['Wandertag','Ausflugsziel',['Wald','Burg','See','Tierpark'],[6,8,14,12]],
+  ['Lieblingsfarben','Farbe',['Blau','Grün','Rot','Gelb','Lila'],[13,10,8,7,12]],
+  ['Pausenspiele','Spiel',['Fangen','Seilspringen','Ballspiel','Verstecken'],[7,4,6,3]],
+  ['Musik','Musikrichtung',['Pop','Rock','Hip-Hop','Klassik'],[9,4,10,2]],
+  ['Schulbuffet','Getränk',['Wasser','Apfelsaft','Tee','Orangensaft'],[20,8,4,8]],
+  ['Kreativtag','Aktivität',['Zeichnen','Basteln','Fotografieren','Töpfern','Nähen'],[14,10,8,12,6]]
+];
+let deck=[],task,questions,tables=0,tableDone=false,questionDone=false;
+function shuffle(list){
+  const copy=[...list];
+  for(let i=copy.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+function makeTask(index){
+  const [title,category,labels,counts]=data[index];
+  const total=counts.reduce((sum,n)=>sum+n,0);
+  return {index,title,category,labels,counts,total,percent:counts.map(n=>100*n/total)};
+}
+function makeQuestions({index,labels,counts,total,percent}){
+  const max=counts.indexOf(Math.max(...counts));
+  const first=index%3,second=(first+1)%counts.length;
+  const n=counts[first],m=counts[second];
+  const q1=[
+    {label:'Welche Antwort wurde am häufigsten gewählt?',expected:max,choices:true,explain:'„'+labels[max]+'“ wurde '+counts[max]+'-mal gewählt. Das ist die größte absolute Häufigkeit.'},
+    {label:'Wie viele Stimmen mehr hat „'+labels[max]+'“ als „'+labels[counts.indexOf(Math.min(...counts))]+'“?',expected:counts[max]-Math.min(...counts),explain:counts[max]+' − '+Math.min(...counts)+' = '+(counts[max]-Math.min(...counts))+'.'},
+    {label:'Wie viele Stimmen haben „'+labels[first]+'“ und „'+labels[second]+'“ zusammen?',expected:n+m,explain:n+' + '+m+' = '+(n+m)+' Stimmen.'}
+  ][index%3];
+  const q2=index%4===2
+    ? {label:'Welche relative Häufigkeit haben „'+labels[first]+'“ und „'+labels[second]+'“ zusammen? Gib einen Bruch oder eine Dezimalzahl an.',expected:(n+m)/total,relative:true,explain:n+'/'+total+' + '+m+'/'+total+' = '+(n+m)+'/'+total+' = '+fmt.format((n+m)/total)+'.'}
+    : index%2===0
+    ? {label:'Wie viel Prozent haben „'+labels[first]+'“ oder „'+labels[second]+'“ gewählt?',expected:percent[first]+percent[second],unit:'%',explain:percent[first]+' % + '+percent[second]+' % = '+(percent[first]+percent[second])+' %.'}
+    : {label:'Wie viel Prozent haben eine andere Antwort als „'+labels[first]+'“ gewählt?',expected:100-percent[first],unit:'%',explain:'100 % − '+percent[first]+' % = '+(100-percent[first])+' %.'};
+  return [q1,q2];
+}
+function feedback(id,message,style='notice'){
+  $(id).textContent=message;
+  $(id).classList.toggle('ok',style==='correct');
+}
+function input(id,label,mode){
+  return '<input id="'+id+'" aria-label="'+label+'" inputmode="'+mode+'" autocomplete="off">';
+}
+function frequencyFields(i,label){
+  return [
+    '<span class="fraction-field">'+input('n'+i,'Zähler für '+label,'numeric')+'<span aria-hidden="true"></span>'+input('d'+i,'Nenner für '+label,'numeric')+'</span>',
+    '<span class="approx" aria-hidden="true">≈</span>',
+    input('r'+i,'Dezimalzahl für '+label,'decimal'),
+    '<span class="entry percent">'+input('p'+i,'Häufigkeit in Prozent für '+label,'numeric')+'<span aria-hidden="true">%</span></span>'
+  ];
+}
+let frequencies;
+function showTask(){
+  if(!deck.length){
+    deck=shuffle(data.map((_,i)=>i));
+    if(!task){deck.splice(deck.indexOf(0),1);deck.unshift(0);}
+    else if(deck[0]===task.index)deck.push(deck.shift());
+  }
+  task=makeTask(deck.shift());
+  questions=makeQuestions(task);
+  tableDone=questionDone=false;
+  tables++;
+  $('topic').textContent=task.title;
+  $('category').textContent=task.category;
+  $('scenario').textContent='Bei einer Umfrage hat jede Person genau eine Antwort gewählt.';
+  $('total').value='';
+  $('total').readOnly=false;
+  mark($('total'),true);
+  frequencies=[...task.counts,task.total];
+  $('rows').innerHTML=task.labels.map((label,i)=>'<tr><th scope="row">'+label+'</th><td>'+task.counts[i]
+    +'</td>'+frequencyFields(i,label).map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('');
+  const totals=frequencyFields(task.labels.length,'Gesamt');
+  ['total-fraction','total-approx','total-decimal','total-percent'].forEach((id,i)=>{$(id).innerHTML=totals[i];});
+  $('question-fields').innerHTML=questions.map((q,i)=>{
+    const id='q'+i;
+    const field=q.choices?'<select id="'+id+'"><option value="">Bitte auswählen</option>'+task.labels.map((x,j)=>'<option value="'+j+'">'+x+'</option>').join('')+'</select>':input(id,q.label,q.relative?'text':'numeric')+(q.unit?' '+q.unit:'');
+    return '<div class="question"><label for="'+id+'">'+(i+1)+'. '+q.label+'</label>'+field+'</div>';
+  }).join('');
+  $('questions').hidden=true;
+  for(const id of ['check-table','solve-table','check-questions','solve-questions','hint']) $(id).disabled=false;
+  feedback('table-feedback','');
+  feedback('question-feedback','');
+  $('counter').textContent='Tabelle '+tables;
+}
+function readNumber(raw){
+  const s=raw.trim().replace(',','.');
+  return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)?Number(s):NaN;
+}
+function readRelative(raw){
+  const s=raw.trim();
+  const fraction=s.match(/^(\d+)\s*\/\s*(\d+)$/);
+  return fraction?(Number(fraction[2])?Number(fraction[1])/Number(fraction[2]):NaN):readNumber(s);
+}
+function readPercent(raw){return readNumber(raw.trim().replace(/\s*%$/,''));}
+function mark(field,ok){
+  field.classList.toggle('incorrect',!ok);
+  field.setAttribute('aria-invalid',String(!ok));
+}
+function near(a,b){return Math.abs(a-b)<1e-8;}
+const rounded=(n,total)=>Math.round(n*100/total)/100;
+function openQuestions(message=''){
+  tableDone=true;
+  $('total').readOnly=true;
+  for(let i=0;i<frequencies.length;i++)for(const prefix of ['n','d','r','p']) $(prefix+i).readOnly=true;
+  for(const id of ['check-table','solve-table','hint']) $(id).disabled=true;
+  feedback('table-feedback',message,'correct');
+  $('questions').hidden=false;
+  $('q0').focus();
+}
+$('table-form').onsubmit=event=>{
+  event.preventDefault();
+  if(tableDone)return;
+  const total=$('total');
+  const totalCorrect=readNumber(total.value)===task.total;
+  mark(total,totalCorrect);
+  if(!totalCorrect){
+    feedback('table-feedback','Addiere zuerst alle absoluten Häufigkeiten. Trage das Ergebnis unten bei „Gesamt“ ein.');
+    total.focus();
+    return;
+  }
+  let firstWrong=null;
+  frequencies.forEach((n,i)=>{
+    const numerator=$('n'+i),denominator=$('d'+i),relative=$('r'+i),percent=$('p'+i);
+    const top=readNumber(numerator.value),bottom=readNumber(denominator.value);
+    const fractionCorrect=Number.isInteger(top)&&Number.isInteger(bottom)&&bottom>0&&top*task.total===bottom*n;
+    const decimalCorrect=near(readNumber(relative.value),rounded(n,task.total));
+    for(const [field,ok] of [[numerator,fractionCorrect],[denominator,fractionCorrect],[relative,decimalCorrect],[percent,near(readPercent(percent.value),100*n/task.total)]]){
+      mark(field,ok);
+      if(!ok&&!firstWrong)firstWrong=field;
+    }
+  });
+  if(firstWrong){
+    feedback('table-feedback','Prüfe die markierten Felder. Verwende für den Prozentwert den Bruch.');
+    firstWrong.focus();
+  } else openQuestions('Die Tabelle stimmt. Beantworte jetzt die beiden Fragen.');
+};
+$('hint').onclick=()=>{
+  feedback('table-feedback','Addiere zuerst die absoluten Häufigkeiten. Im Bruch steht die Anzahl der Kategorie oben, die Gesamtanzahl unten. Dividiere und runde für die Dezimalspalte. Für Prozent multiplizierst du den Wert des Bruchs mit 100.');
+};
+$('solve-table').onclick=()=>{
+  $('total').value=String(task.total);
+  mark($('total'),true);
+  frequencies.forEach((n,i)=>{
+    $('n'+i).value=String(n);
+    $('d'+i).value=String(task.total);
+    $('r'+i).value=i===task.counts.length?'1':rounded(n,task.total).toFixed(2).replace('.',',');
+    $('p'+i).value=String(100*n/task.total);
+    for(const prefix of ['n','d','r','p']) mark($(prefix+i),true);
+  });
+  openQuestions();
+};
+function finishQuestions(message=''){
+  questionDone=true;
+  $('check-questions').disabled=$('solve-questions').disabled=true;
+  questions.forEach((q,i)=>{const field=$('q'+i);if(q.choices)field.disabled=true;else field.readOnly=true;});
+  feedback('question-feedback',message?message+' '+questions.map(q=>q.explain).join(' '):'','correct');
+  $('next').focus();
+}
+$('question-form').onsubmit=event=>{
+  event.preventDefault();
+  if(!tableDone||questionDone)return;
+  let firstWrong=null;
+  questions.forEach((q,i)=>{
+    const field=$('q'+i);
+    const value=q.relative?readRelative(field.value):q.unit?readPercent(field.value):readNumber(field.value);
+    const ok=near(value,q.expected);
+    mark(field,ok);
+    if(!ok&&!firstWrong)firstWrong=field;
+  });
+  if(firstWrong){
+    feedback('question-feedback','Prüfe die markierte Antwort anhand der Tabelle. Achte darauf, welche Häufigkeit gesucht ist.');
+    firstWrong.focus();
+  } else finishQuestions('Beide Antworten stimmen.');
+};
+$('solve-questions').onclick=()=>{
+  questions.forEach((q,i)=>{$('q'+i).value=q.relative?fmt.format(q.expected):String(q.expected);mark($('q'+i),true);});
+  finishQuestions();
+};
+$('next').onclick=()=>{showTask();$('total').focus();};
+showTask();
+</script>
+</html>
